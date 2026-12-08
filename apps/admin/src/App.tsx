@@ -15,14 +15,14 @@ export default function App() {
     <>
       <header>
         <h1>Letter Studio</h1>
-        <span>{user.name} <button className="secondary" onClick={logout}>Sign out</button></span>
+        <span>{user.name} ({user.role}) <button className="secondary" onClick={logout}>Sign out</button></span>
       </header>
-      <Letters />
+      <Letters canPublish={user.role === "admin"} />
     </>
   );
 }
 
-function Letters() {
+function Letters({ canPublish }: { canPublish: boolean }) {
   const [letters, setLetters] = useState<Letter[]>([]);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [editing, setEditing] = useState<Letter | null>(null);
@@ -142,7 +142,7 @@ function Letters() {
                 {l.published
                   ? <button className="secondary" onClick={() => duplicate(l)}>Duplicate</button>
                   : <button className="secondary" onClick={() => setEditing(l)}>Edit</button>}{" "}
-                {(!l.published || l.status === "failed") && <button onClick={() => publish(l)}>{l.status === "failed" ? "Resend" : "Send"}</button>}
+                {canPublish && (!l.published || l.status === "failed") && <button onClick={() => publish(l)}>{l.status === "failed" ? "Resend" : "Send"}</button>}
               </td>
             </tr>
           ))}
