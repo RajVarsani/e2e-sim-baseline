@@ -51,6 +51,7 @@ function Letters({ canPublish }: { canPublish: boolean }) {
         await api("/letters", { method: "POST", body });
       }
       form.reset();
+      setError("");
       setTemplateKey(""); setFill(null); setNotice("");
       await load();
     } catch (err) { setError((err as Error).message); }
