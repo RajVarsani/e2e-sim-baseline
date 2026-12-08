@@ -4,6 +4,7 @@ import Login from "./Login";
 import { useSession } from "./useSession";
 
 type Letter = { id: number; title: string; body: string; recipientId: number; published: boolean; status: string; version: number };
+type Template = { id: number; name: string; title: string; body: string };
 type Recipient = { id: number; name: string; email: string };
 
 export default function App() {
@@ -26,10 +27,17 @@ function Letters() {
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [editing, setEditing] = useState<Letter | null>(null);
   const [error, setError] = useState("");
+<<<<<<< HEAD
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
+=======
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [notice, setNotice] = useState("");
+  const [fill, setFill] = useState<{ title: string; body: string } | null>(null);
+  const [templateKey, setTemplateKey] = useState("");
+>>>>>>> origin/main
 
   const load = useCallback(() => api<Letter[]>("/letters").then(setLetters).catch((e) => setError(e.message)), []);
-  useEffect(() => { load(); api<Recipient[]>("/users").then(setRecipients); }, [load]);
+  useEffect(() => { load(); api<Recipient[]>("/users").then(setRecipients); api<Template[]>("/templates").then(setTemplates); }, [load]);
   useEffect(() => { const t = setInterval(load, 1000); return () => clearInterval(t); }, [load]);
 
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -47,8 +55,25 @@ function Letters() {
         await api("/letters", { method: "POST", body });
       }
       form.reset();
+      setTemplateKey(""); setFill(null); setNotice("");
       await load();
     } catch (err) { setError((err as Error).message); }
+  }
+  async function saveTemplate(form: HTMLFormElement) {
+    const f = new FormData(form);
+    const title = String(f.get("title") ?? "");
+    const body = String(f.get("body") ?? "");
+    try {
+      const t = await api<Template>("/templates", { method: "POST", body: { name: title, title, body } });
+      setTemplates((ts) => [...ts, t]);
+      setError("");
+      setNotice("Template saved");
+    } catch (err) { setNotice(""); setError((err as Error).message); }
+  }
+  function pickTemplate(id: string) {
+    setTemplateKey(id);
+    const t = templates.find((x) => String(x.id) === id);
+    setFill(t ? { title: t.title, body: t.body } : null);
   }
   async function publish(l: Letter) {
     const q = new URLSearchParams(location.search).get("forceFail") === "1" ? "?forceFail=1" : "";
@@ -67,9 +92,17 @@ function Letters() {
   return (
     <main>
       <h2>{editing ? `Edit letter #${editing.id}` : "New letter"}</h2>
-      <form key={editing?.id ?? "new"} onSubmit={save} aria-label={editing ? "Edit letter" : "New letter"}>
-        <label>Title <input name="title" required defaultValue={editing?.title} /></label>
-        <label>Body <textarea name="body" rows={4} required defaultValue={editing?.body} /></label>
+      {!editing && (
+        <label>Template
+          <select value={templateKey} onChange={(e) => pickTemplate(e.target.value)}>
+            <option value="">Start from scratch</option>
+            {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
+      )}
+      <form key={editing?.id ?? `new-${templateKey}`} onSubmit={save} aria-label={editing ? "Edit letter" : "New letter"}>
+        <label>Title <input name="title" required defaultValue={editing?.title ?? fill?.title} /></label>
+        <label>Body <textarea name="body" rows={4} required defaultValue={editing?.body ?? fill?.body} /></label>
         <label>Recipient
           <select name="recipient" required defaultValue={editing?.recipientId ?? ""}>
             <option value="" disabled>Select a recipient</option>
@@ -77,8 +110,10 @@ function Letters() {
           </select>
         </label>
         {error && <p className="error" role="alert">{error}</p>}
+        {notice && <p role="status">{notice}</p>}
         <div>
           <button type="submit">{editing ? "Save changes" : "Create letter"}</button>{" "}
+          {!editing && <button type="button" className="secondary" onClick={(e) => saveTemplate(e.currentTarget.form!)}>Save as template</button>}{" "}
           {editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>Cancel</button>}
         </div>
       </form>
