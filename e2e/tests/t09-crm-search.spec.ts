@@ -8,7 +8,7 @@ test.describe("CRM search", () => {
 
   test("T09 Search clients by name or email, and no-match message", async ({ page }) => {
     await portalLogin(page, "alice");
-    await page.getByRole("button", { name: "Connect CRM" }).click();
+    await page.getByRole("button", { name: "Connect your CRM" }).click();
     await signIn(page, "crm.user@example.test", "crm-pass-1");
     await page.getByRole("button", { name: "Allow" }).click();
     await expect(page).toHaveURL(new RegExp(`^${urls.portal}/`));
@@ -41,10 +41,10 @@ test.describe("CRM search", () => {
       return { status: r.status, body: (await r.json()) as { name: string }[] };
     };
     expect((await get("")).body).toEqual([]);
-    await page.getByRole("button", { name: "Connect CRM" }).click();
+    await page.getByRole("button", { name: "Connect your CRM" }).click();
     await signIn(page, "crm.user@example.test", "crm-pass-1");
     await page.getByRole("button", { name: "Allow" }).click();
-    await expect(page.getByRole("status")).toHaveText("CRM connected");
+    await expect(page.getByRole("status")).toHaveText("Your CRM is connected");
     expect((await get("")).body.map((c) => c.name)).toEqual(["Jordan Lee", "Sam Patel", "Riley Chen", "Morgan Diaz"]);
     expect((await get("?q=riley")).body.map((c) => c.name)).toEqual(["Riley Chen"]);
     expect((await get("?q=LEE")).body.map((c) => c.name)).toEqual(["Jordan Lee"]);

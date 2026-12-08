@@ -30,7 +30,7 @@ export default function CrmPanel() {
       <h2>CRM</h2>
       {data?.connected ? (
         <>
-          <p className="ok" role="status">CRM connected</p>
+          <p className="ok" role="status">Your CRM is connected</p>
           <h3>Clients ({data.clients.length})</h3>
           <label>Search clients <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
           {clients?.length === 0 ? <p>No clients found.</p> : (
@@ -38,7 +38,7 @@ export default function CrmPanel() {
           )}
         </>
       ) : (
-        <button onClick={connect}>Connect CRM</button>
+        <button onClick={connect}>Connect your CRM</button>
       )}
     </main>
   );

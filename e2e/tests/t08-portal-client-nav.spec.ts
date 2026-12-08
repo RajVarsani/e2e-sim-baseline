@@ -23,7 +23,7 @@ test.describe("Portal navigation", () => {
 
     await page.getByRole("link", { name: "Back to inbox" }).click();
     await expect(page).toHaveURL(`${urls.portal}/`);
-    await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My letters" })).toBeVisible();
 
     await page.goBack();
     await expect(page.getByRole("article", { name: "Letter content" })).toBeVisible();
