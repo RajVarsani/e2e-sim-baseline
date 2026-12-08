@@ -14,7 +14,7 @@ test.describe("CRM search", () => {
     await expect(page).toHaveURL(new RegExp(`^${urls.portal}/`));
 
     const clients = page.getByRole("list", { name: "CRM clients" });
-    await expect(clients.getByRole("listitem")).toHaveCount(3);
+    await expect(clients.getByRole("listitem")).toHaveCount(4);
 
     const search = page.getByLabel("Search clients");
     await search.fill("JORDAN");
@@ -30,7 +30,7 @@ test.describe("CRM search", () => {
     await expect(page.getByRole("list", { name: "CRM clients" })).toHaveCount(0);
 
     await search.fill("");
-    await expect(clients.getByRole("listitem")).toHaveCount(3);
+    await expect(clients.getByRole("listitem")).toHaveCount(4);
   });
 
   test("T09 API: /crm/clients filters case-insensitively and is per-user", async ({ page }) => {
@@ -45,7 +45,7 @@ test.describe("CRM search", () => {
     await signIn(page, "crm.user@example.test", "crm-pass-1");
     await page.getByRole("button", { name: "Allow" }).click();
     await expect(page.getByRole("status")).toHaveText("CRM connected");
-    expect((await get("")).body.map((c) => c.name)).toEqual(["Jordan Lee", "Sam Patel", "Riley Chen"]);
+    expect((await get("")).body.map((c) => c.name)).toEqual(["Jordan Lee", "Sam Patel", "Riley Chen", "Morgan Diaz"]);
     expect((await get("?q=riley")).body.map((c) => c.name)).toEqual(["Riley Chen"]);
     expect((await get("?q=LEE")).body.map((c) => c.name)).toEqual(["Jordan Lee"]);
     expect((await get("?q=nothing")).body).toEqual([]);

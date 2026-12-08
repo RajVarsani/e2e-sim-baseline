@@ -87,8 +87,12 @@ app.get("/letters/:id", auth, staffOnly, (c) => {
   const l = fresh(Number(c.req.param("id")));
   return l ? c.json(adminView(l)) : c.json({ error: "not found" }, 404);
 });
+const trimmed = (v: unknown) => (typeof v === "string" ? v.trim() : v);
 app.post("/letters", auth, staffOnly, async (c) => {
-  const { title, body, recipientId } = await c.req.json();
+  const raw = await c.req.json();
+  const title = trimmed(raw.title) as string, body = trimmed(raw.body) as string, recipientId = raw.recipientId;
+  if (typeof raw.title === "string" && !title) return c.json({ error: "Title is required" }, 400);
+  if (typeof raw.body === "string" && !body) return c.json({ error: "Body is required" }, 400);
   if (!title || !body || !recipientId) return c.json({ error: "title, body and recipientId are required" }, 400);
   const r = db.query("INSERT INTO letters (title, body, recipient_id, updated_at) VALUES (?, ?, ?, ?)").run(title, body, recipientId, Date.now());
   return c.json(adminView(fresh(Number(r.lastInsertRowid))!), 201);
@@ -108,6 +112,10 @@ app.put("/letters/:id", auth, staffOnly, async (c) => {
   if (!l) return c.json({ error: "not found" }, 404);
   if (l.published) return c.json({ error: "Published letters cannot be edited" }, 409);
   const b = await c.req.json();
+  b.title = trimmed(b.title);
+  b.body = trimmed(b.body);
+  if (b.title === "") return c.json({ error: "Title is required" }, 400);
+  if (b.body === "") return c.json({ error: "Body is required" }, 400);
   db.query("UPDATE letters SET title = ?, body = ?, recipient_id = ?, version = version + 1, updated_at = ? WHERE id = ?")
     .run(b.title ?? l.title, b.body ?? l.body, b.recipientId ?? l.recipient_id, Date.now(), id);
   return c.json(adminView(fresh(id)!));
