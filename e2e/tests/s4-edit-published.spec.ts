@@ -19,7 +19,7 @@ test.describe("Letters", () => {
     await createLetter(page, title, oldBody, "Alice");
     const row = page.getByRole("row").filter({ hasText: title });
     await expect(row).toBeVisible();
-    await row.getByRole("button", { name: "Publish" }).click();
+    await row.getByRole("button", { name: "Send" }).click();
     await expect(row.getByRole("cell", { name: "ready" })).toBeVisible({ timeout: 15_000 });
 
     // 2. Published letters are read-only: no Edit button, API rejects PUT, Duplicate is offered.
@@ -49,7 +49,7 @@ test.describe("Letters", () => {
     await expect(editForm.getByLabel("Body")).toHaveValue(oldBody);
     await editForm.getByLabel("Body").fill(newBody);
     await editForm.getByRole("button", { name: "Save changes" }).click();
-    await copy.getByRole("button", { name: "Publish" }).click();
+    await copy.getByRole("button", { name: "Send" }).click();
     await expect(copy.getByRole("cell", { name: "ready" })).toBeVisible({ timeout: 15_000 });
 
     // 4. In a second session sign in to portal as Alice and open the letter from inbox.
