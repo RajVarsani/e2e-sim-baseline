@@ -14,13 +14,13 @@ test.describe("Letters", () => {
     const oldBody = "Hello Alice, welcome aboard.";
     const newBody = "Updated body text";
 
-    // 1. In admin, sign in, create letter 'Welcome for Alice' for Alice, publish and wait for ready.
+    // 1. In admin, sign in, create letter 'Welcome for Alice' for Alice, publish and wait for delivered.
     await adminLogin(page);
     await createLetter(page, title, oldBody, "Alice");
     const row = page.getByRole("row").filter({ hasText: title });
     await expect(row).toBeVisible();
     await row.getByRole("button", { name: "Send" }).click();
-    await expect(row.getByRole("cell", { name: "ready" })).toBeVisible({ timeout: 15_000 });
+    await expect(row.getByRole("cell", { name: "delivered" })).toBeVisible({ timeout: 15_000 });
 
     // 2. Published letters are read-only: no Edit button, API rejects PUT, Duplicate is offered.
     await expect(row.getByRole("button", { name: "Edit" })).toHaveCount(0);
@@ -50,7 +50,7 @@ test.describe("Letters", () => {
     await editForm.getByLabel("Body").fill(newBody);
     await editForm.getByRole("button", { name: "Save changes" }).click();
     await copy.getByRole("button", { name: "Send" }).click();
-    await expect(copy.getByRole("cell", { name: "ready" })).toBeVisible({ timeout: 15_000 });
+    await expect(copy.getByRole("cell", { name: "delivered" })).toBeVisible({ timeout: 15_000 });
 
     // 4. In a second session sign in to portal as Alice and open the letter from inbox.
     const alice = await newSession(browser);

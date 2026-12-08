@@ -6,13 +6,13 @@ test.describe("Portal notifications", () => {
     await reset();
   });
 
-  test("T05 Unread ready letters show New and count, opening clears both", async ({ page }) => {
+  test("T05 Unread delivered letters show New and count, opening clears both", async ({ page }) => {
     const r = await fetch(`${urls.api}/test/seed`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ letters: [
-        { title: "First note", body: "One", recipientEmail: "alice@example.test", status: "ready" },
-        { title: "Second note", body: "Two", recipientEmail: "alice@example.test", status: "ready" },
+        { title: "First note", body: "One", recipientEmail: "alice@example.test", status: "delivered" },
+        { title: "Second note", body: "Two", recipientEmail: "alice@example.test", status: "delivered" },
         { title: "Still a draft", body: "Three", recipientEmail: "alice@example.test", status: "draft" },
       ] }),
     });

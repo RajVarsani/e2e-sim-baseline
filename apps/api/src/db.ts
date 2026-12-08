@@ -32,3 +32,4 @@ export function wipeAndSeed() {
 }
 
 if ((db.query("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n === 0) wipeAndSeed();
+db.exec("UPDATE letters SET status = 'delivered' WHERE status = 'ready'");
