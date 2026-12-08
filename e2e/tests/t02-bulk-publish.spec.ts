@@ -27,7 +27,7 @@ test.describe("Bulk publish", () => {
     await expect(publishSelected).toBeDisabled();
     for (const t of ["Bulk one", "Bulk two"]) {
       const row = page.getByRole("row").filter({ hasText: t });
-      await expect(row.getByRole("cell", { name: "ready" })).toBeVisible({ timeout: 15_000 });
+      await expect(row.getByRole("cell", { name: "delivered" })).toBeVisible({ timeout: 15_000 });
       await expect(row.getByRole("checkbox")).toHaveCount(0);
     }
     const third = page.getByRole("row").filter({ hasText: "Bulk three" });

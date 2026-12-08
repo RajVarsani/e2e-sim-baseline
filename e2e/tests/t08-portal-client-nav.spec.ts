@@ -10,7 +10,7 @@ test.describe("Portal navigation", () => {
     const r = await fetch(`${urls.api}/test/seed`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ letters: [{ title: "Nav letter", body: "Nav body", recipientEmail: "alice@example.test", status: "ready" }] }),
+      body: JSON.stringify({ letters: [{ title: "Nav letter", body: "Nav body", recipientEmail: "alice@example.test", status: "delivered" }] }),
     });
     expect(r.status).toBe(201);
 
@@ -23,7 +23,7 @@ test.describe("Portal navigation", () => {
 
     await page.getByRole("link", { name: "Back to inbox" }).click();
     await expect(page).toHaveURL(`${urls.portal}/`);
-    await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My letters" })).toBeVisible();
 
     await page.goBack();
     await expect(page.getByRole("article", { name: "Letter content" })).toBeVisible();

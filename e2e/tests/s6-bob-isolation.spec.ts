@@ -13,13 +13,13 @@ test.describe("Letters", () => {
     const title = "Welcome for Alice";
     const body = "Hello Alice, welcome aboard.";
 
-    // 1. In admin, create and publish 'Welcome for Alice' for Alice, wait for ready, and note the letter id.
+    // 1. In admin, create and publish 'Welcome for Alice' for Alice, wait for delivered, and note the letter id.
     await adminLogin(page);
     await createLetter(page, title, body, "Alice");
     const row = page.getByRole("row").filter({ hasText: title });
     await expect(row).toBeVisible();
     await row.getByRole("button", { name: "Send" }).click();
-    await expect(row.getByRole("cell", { name: "ready" })).toBeVisible({ timeout: 15_000 });
+    await expect(row.getByRole("cell", { name: "delivered" })).toBeVisible({ timeout: 15_000 });
 
     const alice = await newSession(browser);
     let letterId: string;
@@ -36,7 +36,7 @@ test.describe("Letters", () => {
     const bob = await newSession(browser);
     try {
       await portalLogin(bob.page, "bob");
-      await expect(bob.page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+      await expect(bob.page.getByRole("heading", { name: "My letters" })).toBeVisible();
       await expect(bob.page.getByRole("link", { name: title })).toHaveCount(0);
       await expect(bob.page.getByText(title)).toHaveCount(0);
 
