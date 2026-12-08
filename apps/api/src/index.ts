@@ -121,6 +121,19 @@ app.delete("/letters/:id", auth, adminOnly, (c) => {
   return c.json({ ok: true });
 });
 
+// admin: letter templates
+app.get("/templates", auth, adminOnly, (c) => c.json(db.query("SELECT id, name, title, body FROM templates ORDER BY id").all()));
+app.post("/templates", auth, adminOnly, async (c) => {
+  const { name, title, body } = await c.req.json().catch(() => ({}));
+  if (!name || !title || !body) return c.json({ error: "name, title and body are required" }, 400);
+  const r = db.query("INSERT INTO templates (name, title, body) VALUES (?, ?, ?)").run(name, title, body);
+  return c.json({ id: Number(r.lastInsertRowid), name, title, body }, 201);
+});
+app.delete("/templates/:id", auth, adminOnly, (c) => {
+  db.query("DELETE FROM templates WHERE id = ?").run(Number(c.req.param("id")));
+  return c.json({ ok: true });
+});
+
 // portal inbox: only the caller's own published letters
 const inboxItem = (l: Letter) => ({
   id: l.id, title: l.title, status: l.status, updatedAt: l.updated_at,
