@@ -1,16 +1,11 @@
 # e2e-agent-sim
 
-Letters platform (api, admin, portal, crm on `*.localhost`) with a Playwright e2e suite in `e2e/`, and a CI pipeline with five switchable arms for keeping that suite healthy while many coding agents push changes. Agent instructions: [AGENTS.md](AGENTS.md). Scenarios: [SCENARIOS.md](SCENARIOS.md).
+Letters platform (api, admin, portal, crm on `*.localhost`) with a Playwright e2e suite in `e2e/`, and the CI pipeline that keeps that suite healthy (arm: baseline). Agent instructions: [AGENTS.md](AGENTS.md). Scenarios: [SCENARIOS.md](SCENARIOS.md).
 
 | Topic | How it works |
 |---|---|
 | Run locally | `bun install`, `cd e2e && npx playwright install chromium`, `PORT_OFFSET=<n> bun run start` (TEST_MODE=1), `PORT_OFFSET=<n> bun run e2e`. Logins: admin `admin@example.test`/`admin-pass-1`, portal `alice@`/`alice-pass-1`, `bob@`/`bob-pass-1`, crm `crm.user@example.test`/`crm-pass-1` |
-| Switch arm | `main` requires the `verdict` check, so open the switch as a PR with label `e2e-weaken-approved` (`pipeline.json` is a protected path), or set the repo variable for CI-only checks. `bun run pipeline:mode <baseline\|deterministic\|ai\|hybrid\|spec>`, commit to `main`. Writes `pipeline.json`, AGENTS.md, CLAUDE.md and `.claude/skills/e2e-update` for that arm. Repo variable `PIPELINE_MODE` overrides the file for CI only. Switches per arm: `tools/pipeline/modes.json` |
 | baseline | AGENTS.md: keep e2e tests updated. CI: full suite on every PR. Cost: ~2-3 CI min per PR, $0 AI |
-| deterministic | Impacted tests + coverage-gap gate + integrity gate + sticky impact report. No AI. Cost: CI min scale with the change (docs-only PRs run nothing), $0 AI |
-| ai | Full suite + AI reviewer (required verdict; may push tests) + AI healer on failure. No deterministic gates. Cost: full-suite CI + one reviewer run per PR push (stack booted) + healer on red |
-| hybrid | deterministic + AI healer on impacted-test failure + narrow AI reviewer (is the new behaviour asserted, not just executed), skipped when no app code changed. Cost: deterministic + one cheaper review per app-changing push + healer on red |
-| spec | SCENARIOS.md is the source of truth. Full suite + traceability gate (each scenario has a test, each test names a scenario id) + generator agent for added/changed scenarios + impact report. Cost: full-suite CI + generator only when scenarios change |
 | Error guard | `e2e/fixtures.ts`: every test fails on a visible `role=alert`/`alertdialog`, a native dialog or an uncaught page error, unless the spec declares it in `test.use({ expectedErrors: [...] })`. Applies to contexts the test opens too |
 | Impact map | `COVERAGE=1` instruments admin/portal (vite-plugin-istanbul); the fixture collects per-test line coverage (across navigations via `sendBeacon`) and the api/crm routes each test hit (`GET /test/routes`). `bun run e2e:map` builds `e2e/impact-map.json`; `e2e-main.yml` regenerates it on `main` after merges |
 | `bun run e2e:impacted` | Changed files vs merge-base -> tests. UI file -> tests that executed it; api/crm `index.ts` -> tests that hit the changed routes (code outside a handler -> all tests of that server); new/changed specs -> themselves; docs -> nothing; unmapped files, schema, helpers, fixture, config, deps, pipeline -> full suite. `--run` runs them, `--json` for CI |
