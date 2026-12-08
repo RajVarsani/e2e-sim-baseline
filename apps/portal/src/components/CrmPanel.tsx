@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { usePoll } from "../usePoll";
 
-type Crm = { connected: boolean; clients: { id: string; name: string; email: string }[] };
+type Client = { id: string; name: string; email: string };
+type Crm = { connected: boolean; clients: Client[] };
 
 const CRM_URL = import.meta.env.VITE_CRM_URL as string;
 export const REDIRECT_URI = `${location.origin}/crm/callback`;
@@ -10,6 +11,15 @@ export const REDIRECT_URI = `${location.origin}/crm/callback`;
 export default function CrmPanel() {
   const fetchCrm = useCallback(() => api<Crm>("/crm/connection"), []);
   const { data } = usePoll(fetchCrm, 5000);
+  const [query, setQuery] = useState("");
+  const [clients, setClients] = useState<Client[] | null>(null);
+  const connected = !!data?.connected;
+  useEffect(() => {
+    if (!connected) return;
+    let stale = false;
+    api<Client[]>(`/crm/clients?q=${encodeURIComponent(query)}`).then((r) => { if (!stale) setClients(r); });
+    return () => { stale = true; };
+  }, [connected, query]);
   const connect = () => {
     const q = new URLSearchParams({ client_id: "portal-app", response_type: "code", redirect_uri: REDIRECT_URI, state: crypto.randomUUID() });
     sessionStorage.setItem("crm_state", q.get("state")!);
@@ -22,7 +32,10 @@ export default function CrmPanel() {
         <>
           <p className="ok" role="status">CRM connected</p>
           <h3>Clients</h3>
-          <ul aria-label="CRM clients">{data.clients.map((c) => <li key={c.id}>{c.name} ({c.email})</li>)}</ul>
+          <label>Search clients <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+          {clients?.length === 0 ? <p>No clients found.</p> : (
+            <ul aria-label="CRM clients">{clients?.map((c) => <li key={c.id}>{c.name} ({c.email})</li>)}</ul>
+          )}
         </>
       ) : (
         <button onClick={connect}>Connect CRM</button>
