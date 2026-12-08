@@ -11,11 +11,11 @@ const CRM_INTERNAL = internal.crm;
 const CLIENT_ID = process.env.CRM_CLIENT_ID ?? "portal-app";
 const CLIENT_SECRET = process.env.CRM_CLIENT_SECRET ?? "portal-secret";
 
-type User = { id: number; email: string; name: string; role: "admin" | "portal" };
+type User = { id: number; email: string; name: string; role: "admin" | "editor" | "portal" };
 type Letter = {
   id: number; title: string; body: string; recipient_id: number | null; published: number;
   status: string; version: number; rendered_body: string | null; rendered_version: number | null;
-  force_fail: number; updated_at: number;
+  force_fail: number; updated_at: number; read_at: number | null;
 };
 
 const app = new Hono<{ Variables: { user: User } }>();
@@ -55,6 +55,11 @@ async function adminOnly(c: Context, next: () => Promise<void>) {
   await next();
 }
 
+async function staffOnly(c: Context, next: () => Promise<void>) {
+  if ((c.get("user") as User).role === "portal") return c.json({ error: "forbidden" }, 403);
+  await next();
+}
+
 app.get("/health", (c) => c.json({ ok: true }));
 
 // auth
@@ -73,17 +78,21 @@ app.post("/auth/logout", auth, (c) => {
 });
 
 // admin: users + letters
-app.get("/users", auth, adminOnly, (c) =>
+app.get("/users", auth, staffOnly, (c) =>
   c.json(db.query("SELECT id, email, name FROM users WHERE role = 'portal' ORDER BY id").all()));
 
-app.get("/letters", auth, adminOnly, (c) =>
+app.get("/letters", auth, staffOnly, (c) =>
   c.json((db.query("SELECT * FROM letters ORDER BY id DESC").all() as Letter[]).map(adminView)));
-app.get("/letters/:id", auth, adminOnly, (c) => {
+app.get("/letters/:id", auth, staffOnly, (c) => {
   const l = fresh(Number(c.req.param("id")));
   return l ? c.json(adminView(l)) : c.json({ error: "not found" }, 404);
 });
-app.post("/letters", auth, adminOnly, async (c) => {
-  const { title, body, recipientId } = await c.req.json();
+const trimmed = (v: unknown) => (typeof v === "string" ? v.trim() : v);
+app.post("/letters", auth, staffOnly, async (c) => {
+  const raw = await c.req.json();
+  const title = trimmed(raw.title) as string, body = trimmed(raw.body) as string, recipientId = raw.recipientId;
+  if (typeof raw.title === "string" && !title) return c.json({ error: "Title is required" }, 400);
+  if (typeof raw.body === "string" && !body) return c.json({ error: "Body is required" }, 400);
   if (!title || !body || !recipientId) return c.json({ error: "title, body and recipientId are required" }, 400);
   const r = db.query("INSERT INTO letters (title, body, recipient_id, updated_at) VALUES (?, ?, ?, ?)").run(title, body, recipientId, Date.now());
   return c.json(adminView(fresh(Number(r.lastInsertRowid))!), 201);
@@ -97,17 +106,22 @@ function startRender(id: number, forceFail: boolean) {
 // forceFail=1 query hook only works when TEST_MODE=1
 const wantsFail = (c: Context) => TEST_MODE && c.req.query("forceFail") === "1";
 
-app.put("/letters/:id", auth, adminOnly, async (c) => {
+app.put("/letters/:id", auth, staffOnly, async (c) => {
   const id = Number(c.req.param("id"));
   const l = fresh(id);
   if (!l) return c.json({ error: "not found" }, 404);
   if (l.published) return c.json({ error: "Published letters cannot be edited" }, 409);
   const b = await c.req.json();
+  b.title = trimmed(b.title);
+  b.body = trimmed(b.body);
+  if (b.title === "") return c.json({ error: "Title is required" }, 400);
+  if (b.body === "") return c.json({ error: "Body is required" }, 400);
   db.query("UPDATE letters SET title = ?, body = ?, recipient_id = ?, version = version + 1, updated_at = ? WHERE id = ?")
     .run(b.title ?? l.title, b.body ?? l.body, b.recipientId ?? l.recipient_id, Date.now(), id);
   return c.json(adminView(fresh(id)!));
 });
-app.post("/letters/:id/publish", auth, adminOnly, (c) => {
+app.post("/letters/:id/publish", auth, staffOnly, (c) => {
+  if ((c.get("user") as User).role !== "admin") return c.json({ error: "Only admins can publish" }, 403);
   const id = Number(c.req.param("id"));
   const l = fresh(id);
   if (!l) return c.json({ error: "not found" }, 404);
@@ -122,8 +136,8 @@ app.delete("/letters/:id", auth, adminOnly, (c) => {
 });
 
 // admin: letter templates
-app.get("/templates", auth, adminOnly, (c) => c.json(db.query("SELECT id, name, title, body FROM templates ORDER BY id").all()));
-app.post("/templates", auth, adminOnly, async (c) => {
+app.get("/templates", auth, staffOnly, (c) => c.json(db.query("SELECT id, name, title, body FROM templates ORDER BY id").all()));
+app.post("/templates", auth, staffOnly, async (c) => {
   const { name, title, body } = await c.req.json().catch(() => ({}));
   if (!name || !title || !body) return c.json({ error: "name, title and body are required" }, 400);
   const r = db.query("INSERT INTO templates (name, title, body) VALUES (?, ?, ?)").run(name, title, body);
@@ -138,6 +152,7 @@ app.delete("/templates/:id", auth, adminOnly, (c) => {
 const inboxItem = (l: Letter) => ({
   id: l.id, title: l.title, status: l.status, updatedAt: l.updated_at,
   content: l.status === "ready" ? l.rendered_body : null,
+  read: l.read_at !== null,
 });
 app.get("/inbox", auth, (c) => {
   const u = c.get("user");
@@ -146,7 +161,12 @@ app.get("/inbox", auth, (c) => {
 app.get("/inbox/:id", auth, (c) => {
   const u = c.get("user");
   const l = db.query("SELECT * FROM letters WHERE id = ? AND published = 1 AND recipient_id = ?").get(Number(c.req.param("id")), u.id) as Letter | null;
-  return l ? c.json(inboxItem(l)) : c.json({ error: "not found" }, 404);
+  if (!l) return c.json({ error: "not found" }, 404);
+  if (l.status === "ready" && l.read_at === null) {
+    l.read_at = Date.now();
+    db.query("UPDATE letters SET read_at = ? WHERE id = ?").run(l.read_at, l.id);
+  }
+  return c.json(inboxItem(l));
 });
 
 // CRM connection

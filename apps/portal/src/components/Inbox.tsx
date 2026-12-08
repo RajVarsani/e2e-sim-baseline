@@ -1,26 +1,31 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../api";
 import { Link } from "../router";
 import { usePoll } from "../usePoll";
 
-type Item = { id: number; title: string; status: string; content: string | null };
+type Item = { id: number; title: string; status: string; content: string | null; read: boolean };
 
 export default function Inbox() {
   const fetchInbox = useCallback(() => api<Item[]>("/inbox"), []);
   const { data } = usePoll(fetchInbox, 1000);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const rows = data?.filter((l) => l.title.toLowerCase().includes(q));
   return (
     <main>
       <h2>Inbox</h2>
+      <label>Search letters <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
       <table>
         <thead><tr><th>Letter</th><th>Status</th></tr></thead>
         <tbody>
-          {data?.map((l) => (
+          {rows?.map((l) => (
             <tr key={l.id}>
-              <td>{l.status === "ready" ? <Link to={`/letters/${l.id}`}>{l.title}</Link> : l.title}</td>
+              <td>{l.status === "ready" ? <Link to={`/letters/${l.id}`}>{l.title}</Link> : l.title}{l.status === "ready" && !l.read && <> <span className="status">New</span></>}</td>
               <td><span className={`status status-${l.status}`}>{l.status}</span></td>
             </tr>
           ))}
           {data?.length === 0 && <tr><td colSpan={2}>No letters yet.</td></tr>}
+          {data && data.length > 0 && rows?.length === 0 && <tr><td colSpan={2}>No letters match your search.</td></tr>}
         </tbody>
       </table>
     </main>

@@ -5,6 +5,7 @@ import CrmCallback from "./components/CrmCallback";
 import CrmPanel from "./components/CrmPanel";
 import Inbox from "./components/Inbox";
 import LetterView from "./components/LetterView";
+import Notifications from "./components/Notifications";
 
 export default function App() {
   const { user, setUser, loading, logout } = useSession();
@@ -16,7 +17,7 @@ export default function App() {
     <>
       <header>
         <h1><Link to="/" style={{ color: "inherit", textDecoration: "none" }}>Portal</Link></h1>
-        <span>{user.name} <button className="secondary" onClick={logout}>Sign out</button></span>
+        <span><Notifications /> {user.name} <button className="secondary" onClick={logout}>Sign out</button></span>
       </header>
       {path === "/crm/callback" ? <CrmCallback /> : letterId ? <LetterView id={Number(letterId)} /> : <><Inbox /><CrmPanel /></>}
     </>

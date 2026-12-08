@@ -7,6 +7,9 @@ export function useLetters() {
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [editing, setEditing] = useState<Letter | null>(null);
   const [error, setError] = useState("");
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [bulkNotice, setBulkNotice] = useState("");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [notice, setNotice] = useState("");
   const [fill, setFill] = useState<{ title: string; body: string } | null>(null);
@@ -29,6 +32,7 @@ export function useLetters() {
         await api("/letters", { method: "POST", body });
       }
       form.reset();
+      setError("");
       setTemplateKey(""); setFill(null); setNotice("");
       await load();
     } catch (err) { setError((err as Error).message); }
@@ -60,6 +64,28 @@ export function useLetters() {
     const q = new URLSearchParams(location.search).get("forceFail") === "1" ? "?forceFail=1" : "";
     try { await api(`/letters/${l.id}/publish${q}`, { method: "POST" }); await load(); } catch (err) { setError((err as Error).message); }
   }
+  async function remove(l: Letter) {
+    try {
+      await api(`/letters/${l.id}`, { method: "DELETE" });
+      setConfirmingId(null);
+      if (editing?.id === l.id) setEditing(null);
+      await load();
+    } catch (err) { setError((err as Error).message); }
+  }
+  async function publishSelected() {
+    const q = new URLSearchParams(location.search).get("forceFail") === "1" ? "?forceFail=1" : "";
+    const ids = selected.filter((id) => letters.some((l) => l.id === id && !l.published));
+    try {
+      for (const id of ids) await api(`/letters/${id}/publish${q}`, { method: "POST" });
+      setSelected([]);
+      setBulkNotice(`Published ${ids.length} letters`);
+      await load();
+    } catch (err) { setError((err as Error).message); }
+  }
+  const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
-  return { letters, recipients, templates, editing, setEditing, error, notice, fill, templateKey, save, saveTemplate, pickTemplate, duplicate, publish };
+  return {
+    letters, recipients, templates, editing, setEditing, error, notice, fill, templateKey, confirmingId, setConfirmingId, selected, bulkNotice,
+    save, saveTemplate, pickTemplate, duplicate, publish, remove, publishSelected, toggle,
+  };
 }

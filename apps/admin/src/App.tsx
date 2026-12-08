@@ -12,14 +12,14 @@ export default function App() {
     <>
       <header>
         <h1>Letter Studio</h1>
-        <span>{user.name} <button className="secondary" onClick={logout}>Sign out</button></span>
+        <span>{user.name} ({user.role}) <button className="secondary" onClick={logout}>Sign out</button></span>
       </header>
-      <Letters />
+      <Letters canPublish={user.role === "admin"} />
     </>
   );
 }
 
-function Letters() {
+function Letters({ canPublish }: { canPublish: boolean }) {
   const l = useLetters();
   return (
     <main>
@@ -28,7 +28,11 @@ function Letters() {
         fill={l.fill} error={l.error} notice={l.notice}
         onPickTemplate={l.pickTemplate} onSave={l.save} onSaveTemplate={l.saveTemplate} onCancel={() => l.setEditing(null)}
       />
-      <LettersTable letters={l.letters} recipients={l.recipients} onEdit={l.setEditing} onDuplicate={l.duplicate} onPublish={l.publish} />
+      <LettersTable
+        letters={l.letters} recipients={l.recipients} canPublish={canPublish} selected={l.selected} bulkNotice={l.bulkNotice} confirmingId={l.confirmingId}
+        onToggle={l.toggle} onPublishSelected={l.publishSelected} onEdit={l.setEditing} onDuplicate={l.duplicate} onPublish={l.publish}
+        onConfirmDelete={l.setConfirmingId} onDelete={l.remove}
+      />
     </main>
   );
 }

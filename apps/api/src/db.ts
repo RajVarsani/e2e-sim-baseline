@@ -20,10 +20,13 @@ CREATE TABLE IF NOT EXISTS crm_connections (user_id INTEGER PRIMARY KEY, access_
 CREATE TABLE IF NOT EXISTS crm_clients (id INTEGER PRIMARY KEY, user_id INTEGER, external_id TEXT, name TEXT, email TEXT);
 `);
 
+if (!(db.query("PRAGMA table_info(letters)").all() as { name: string }[]).some((c) => c.name === "read_at")) db.exec("ALTER TABLE letters ADD COLUMN read_at INTEGER");
+
 export function wipeAndSeed() {
   db.exec("DELETE FROM users; DELETE FROM sessions; DELETE FROM letters; DELETE FROM crm_connections; DELETE FROM crm_clients; DELETE FROM templates;");
   const ins = db.prepare("INSERT INTO users (email, name, password, role) VALUES (?, ?, ?, ?)");
   ins.run("admin@example.test", "Admin User", hash("admin-pass-1"), "admin");
+  ins.run("editor@example.test", "Eddie Editor", hash("editor-pass-1"), "editor");
   ins.run("alice@example.test", "Alice Portal", hash("alice-pass-1"), "portal");
   ins.run("bob@example.test", "Bob Portal", hash("bob-pass-1"), "portal");
 }
