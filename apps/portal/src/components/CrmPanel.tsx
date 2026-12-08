@@ -27,7 +27,7 @@ export default function CrmPanel() {
           <p className="ok" role="status">CRM connected</p>
           <button className="secondary" onClick={disconnect}>Disconnect CRM</button>
           {error && <p className="error" role="alert">{error}</p>}
-          <h3>Clients</h3>
+          <h3>Clients ({data.clients.length})</h3>
           <ul aria-label="CRM clients">{data.clients.map((c) => <li key={c.id}>{c.name} ({c.email})</li>)}</ul>
         </>
       ) : (
