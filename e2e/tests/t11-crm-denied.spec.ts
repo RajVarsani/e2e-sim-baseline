@@ -1,0 +1,27 @@
+import { test, expect } from "../fixtures";
+import { reset, urls, portalLogin, signIn } from "./helpers";
+
+test.describe("CRM consent", () => {
+  test.beforeEach(async () => {
+    await reset();
+  });
+
+  test("T11 Denying access shows a cancelled message with a way back", async ({ page }) => {
+    await portalLogin(page, "alice");
+    await page.getByRole("button", { name: "Connect CRM" }).click();
+    await signIn(page, "crm.user@example.test", "crm-pass-1");
+    await page.getByRole("button", { name: "Deny" }).click();
+    await expect(page).toHaveURL(new RegExp(`^${urls.portal}/`));
+    await expect(page.getByRole("status")).toHaveText("CRM connection was cancelled.");
+    await page.getByRole("link", { name: "Back to inbox" }).click();
+    await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  });
+
+  test("T11 Other failures keep the failed message and a way back", async ({ page }) => {
+    await portalLogin(page, "alice");
+    await page.goto(`${urls.portal}/crm/callback?error=server_error`);
+    await expect(page.getByRole("status")).toHaveText("CRM connection failed");
+    await page.getByRole("link", { name: "Back to inbox" }).click();
+    await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  });
+});
