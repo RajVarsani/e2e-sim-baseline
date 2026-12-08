@@ -11,9 +11,9 @@ test.describe("Portal inbox search", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ letters: [
-        { title: "Quarterly Report", body: "One", recipientEmail: "alice@example.test", status: "ready" },
-        { title: "Holiday schedule", body: "Two", recipientEmail: "alice@example.test", status: "ready" },
-        { title: "Report follow-up", body: "Three", recipientEmail: "alice@example.test", status: "ready" },
+        { title: "Quarterly Report", body: "One", recipientEmail: "alice@example.test", status: "delivered" },
+        { title: "Holiday schedule", body: "Two", recipientEmail: "alice@example.test", status: "delivered" },
+        { title: "Report follow-up", body: "Three", recipientEmail: "alice@example.test", status: "delivered" },
       ] }),
     });
     expect(r.status).toBe(201);
