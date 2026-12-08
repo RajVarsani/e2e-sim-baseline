@@ -17,7 +17,7 @@ type Props = {
   onDelete: (l: Letter) => void;
 };
 
-const STATUSES = ["draft", "rendering", "ready", "failed"];
+const STATUSES = ["draft", "rendering", "delivered", "failed"];
 
 export default function LettersTable({ letters, recipients, canPublish, selected, bulkNotice, confirmingId, onToggle, onPublishSelected, onEdit, onDuplicate, onPublish, onConfirmDelete, onDelete }: Props) {
   const [status, setStatus] = useState("");
